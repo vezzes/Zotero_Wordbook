@@ -63,7 +63,7 @@ Wordbook.Dict = {
         return /\.(dz|gz)$/.test(ext) ? this._gunzip(bytes, win) : bytes;
       }
     }
-    throw new Error("Не найден файл " + base + exts[0]);
+    throw new Error(Wordbook.t("Не найден файл ") + base + exts[0]);
   },
 
   _clean(text, type) {
@@ -138,11 +138,11 @@ Wordbook.Dict = {
     const seq = ifo.sametypesequence || null;
     const off64 = ifo.idxoffsetbits === "64";
 
-    onProgress("Чтение файлов…");
+    onProgress(Wordbook.t("Чтение файлов…"));
     const idx = await this._readMaybeCompressed(base, [".idx", ".idx.gz"], win);
     const dict = await this._readMaybeCompressed(base, [".dict.dz", ".dict"], win);
 
-    onProgress("Разбор словаря…");
+    onProgress(Wordbook.t("Разбор словаря…"));
     const idv = new DataView(idx.buffer, idx.byteOffset, idx.byteLength);
     const entries = new Map();
     let p = 0;
@@ -170,15 +170,15 @@ Wordbook.Dict = {
       // several articles for one word (different case, homonyms) are concatenated
       entries.set(key, entries.has(key) ? entries.get(key) + "\n\n" + text : text);
       if (++n % 5000 === 0) {
-        onProgress(`Разобрано статей: ${n}`);
+        onProgress(Wordbook.t("Разобрано статей: {0}", [n]));
         await Zotero.Promise.delay(0); // don't freeze the window
       }
     }
-    if (!entries.size) throw new Error("В словаре не найдено ни одной статьи");
+    if (!entries.size) throw new Error(Wordbook.t("В словаре не найдено ни одной статьи"));
 
     this.entries = entries;
-    this.name = ifo.bookname || "Словарь";
-    onProgress("Сохранение…");
+    this.name = ifo.bookname || Wordbook.t("Словарь");
+    onProgress(Wordbook.t("Сохранение…"));
     await this.save();
     return { name: this.name, count: entries.size };
   },

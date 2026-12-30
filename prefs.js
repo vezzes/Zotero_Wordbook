@@ -1,4 +1,5 @@
 // Default values. Read via Wordbook.getPref("targetLang") etc.
+pref("extensions.zotero.wordbook.uiLang", "en"); // interface language: en | zh | de | fr | es | pt | ru
 pref("extensions.zotero.wordbook.sourceLang", "en");
 pref("extensions.zotero.wordbook.targetLang", "ru");
 pref("extensions.zotero.wordbook.highlightColor", "#ffc800"); // hex or rgba(...)

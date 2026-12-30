@@ -15,11 +15,19 @@ Wordbook.UI = {
     sep.id = this._ids[0];
     popup.append(
       sep,
-      this._item(doc, this._ids[1], "Wordbook: словарь…", () => this.openDictionary()),
-      this._item(doc, this._ids[2], "Wordbook: загрузить словарь (StarDict)…", () => this.importDictionary(win)),
-      this._item(doc, this._ids[3], "Wordbook: отправить новые слова в Anki", () => this.exportAnki()),
-      this._item(doc, this._ids[4], "Wordbook: настройки…", () => this.openPreferences())
+      this._item(doc, this._ids[1], Wordbook.t("Wordbook: словарь…"), () => this.openDictionary()),
+      this._item(doc, this._ids[2], Wordbook.t("Wordbook: загрузить словарь (StarDict)…"), () => this.importDictionary(win)),
+      this._item(doc, this._ids[3], Wordbook.t("Wordbook: отправить новые слова в Anki"), () => this.exportAnki()),
+      this._item(doc, this._ids[4], Wordbook.t("Wordbook: настройки…"), () => this.openPreferences())
     );
+  },
+
+  // Re-translates the menu items after the interface language was changed
+  relabel() {
+    const labels = ["", "Wordbook: словарь…", "Wordbook: загрузить словарь (StarDict)…", "Wordbook: отправить новые слова в Anki", "Wordbook: настройки…"];
+    for (const win of Zotero.getMainWindows?.() || []) {
+      for (let i = 1; i < this._ids.length; i++) win.document.getElementById(this._ids[i])?.setAttribute("label", Wordbook.t(labels[i]));
+    }
   },
 
   removeFromWindow(win) {
@@ -50,7 +58,7 @@ Wordbook.UI = {
       );
     } catch (e) {
       Wordbook.log("openDictionary: " + e);
-      Wordbook.notify("Не удалось открыть окно словаря: " + e.message, true);
+      Wordbook.notify(Wordbook.t("Не удалось открыть окно словаря: ") + e.message, true);
     }
   },
 
@@ -60,7 +68,7 @@ Wordbook.UI = {
       Zotero.Utilities.Internal.openPreferences("wordbook-prefpane");
     } catch (e) {
       Wordbook.log("openPreferences: " + e);
-      Wordbook.notify("Откройте Настройки Zotero → Wordbook", true);
+      Wordbook.notify(Wordbook.t("Откройте Настройки Zotero → Wordbook"), true);
     }
   },
 
@@ -76,19 +84,19 @@ Wordbook.UI = {
     try {
       const { FilePicker } = ChromeUtils.importESModule("chrome://zotero/content/modules/filePicker.mjs");
       const fp = new FilePicker();
-      fp.init(win, "Выберите файл словаря StarDict (.ifo)", fp.modeOpen);
+      fp.init(win, Wordbook.t("Выберите файл словаря StarDict (.ifo)"), fp.modeOpen);
       fp.appendFilter("StarDict (*.ifo)", "*.ifo");
       const rv = await fp.show();
       if (rv !== fp.returnOK) return;
 
       const pw = new Zotero.ProgressWindow({ closeOnClick: false });
-      pw.changeHeadline("Wordbook: загрузка словаря");
-      const line = new pw.ItemProgress("", "Начинаю…");
+      pw.changeHeadline(Wordbook.t("Wordbook: загрузка словаря"));
+      const line = new pw.ItemProgress("", Wordbook.t("Начинаю…"));
       pw.show();
       try {
         const r = await Wordbook.Dict.importStarDict(fp.file, win, (msg) => line.setText(msg));
         line.setProgress(100);
-        line.setText(`«${r.name}»: статей — ${r.count}`);
+        line.setText(Wordbook.t("«{0}»: статей — {1}", [r.name, r.count]));
         pw.startCloseTimer(5000);
         Wordbook.emit("words-updated");
       } catch (e) {
@@ -97,21 +105,21 @@ Wordbook.UI = {
       }
     } catch (e) {
       Wordbook.log("importDictionary: " + e);
-      Wordbook.notify("Не удалось загрузить словарь: " + e.message, true);
+      Wordbook.notify(Wordbook.t("Не удалось загрузить словарь: ") + e.message, true);
     }
   },
 
   async exportAnki() {
     try {
       const r = await Wordbook.Anki.exportPending();
-      if (!r.total && !r.updated) return Wordbook.notify("Нет новых слов для экспорта");
+      if (!r.total && !r.updated) return Wordbook.notify(Wordbook.t("Нет новых слов для экспорта"));
       Wordbook.notify(
-        `Добавлено в Anki: ${r.added}.` +
-          (r.replaced ? ` Заменено дублей: ${r.replaced}.` : "") +
-          (r.duplicates ? ` Уже были в Anki: ${r.duplicates}.` : "") +
-          (r.updated ? ` Дополнен контекст у ранее выгруженных: ${r.updated}.` : "") +
-          (r.noContext ? ` Без контекста: ${r.noContext} (при добавлении слова предложение не сохранилось).` : "") +
-          (r.failed ? ` Не удалось: ${r.failed}.` : "")
+        Wordbook.t("Добавлено в Anki: {0}.", [r.added]) +
+          (r.replaced ? Wordbook.t(" Заменено дублей: {0}.", [r.replaced]) : "") +
+          (r.duplicates ? Wordbook.t(" Уже были в Anki: {0}.", [r.duplicates]) : "") +
+          (r.updated ? Wordbook.t(" Дополнен контекст у ранее выгруженных: {0}.", [r.updated]) : "") +
+          (r.noContext ? Wordbook.t(" Без контекста: {0} (при добавлении слова предложение не сохранилось).", [r.noContext]) : "") +
+          (r.failed ? Wordbook.t(" Не удалось: {0}.", [r.failed]) : "")
       );
     } catch (e) {
       Wordbook.log("export error: " + e);

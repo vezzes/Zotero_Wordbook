@@ -108,11 +108,11 @@ Wordbook.Packs = {
         successCodes: false,
       });
     } catch (e) {
-      throw new Error("Нет связи: не удалось получить список словарей");
+      throw new Error(Wordbook.t("Нет связи: не удалось получить список словарей"));
     }
-    if (resp.status === 404) throw new Error("Список словарей пока не опубликован");
+    if (resp.status === 404) throw new Error(Wordbook.t("Список словарей пока не опубликован"));
     if (resp.status !== 200 || !resp.response || !Array.isArray(resp.response.packs)) {
-      throw new Error(`Не удалось получить список словарей (код ${resp.status})`);
+      throw new Error(Wordbook.t("Не удалось получить список словарей (код {0})", [resp.status]));
     }
     this.catalog = resp.response;
     return this.catalog;
@@ -141,22 +141,22 @@ Wordbook.Packs = {
           },
         });
       } catch (e) {
-        throw new Error("Нет связи: не удалось скачать словарь");
+        throw new Error(Wordbook.t("Нет связи: не удалось скачать словарь"));
       }
-      if (resp.status !== 200) throw new Error(`Не удалось скачать словарь (код ${resp.status})`);
+      if (resp.status !== 200) throw new Error(Wordbook.t("Не удалось скачать словарь (код {0})", [resp.status]));
       const bytes = new Uint8Array(resp.response);
       if (meta.sha256) {
         const got = await this._sha256(bytes);
-        if (got && got !== String(meta.sha256).toLowerCase()) throw new Error("Файл словаря повреждён (не совпала контрольная сумма), попробуйте ещё раз");
+        if (got && got !== String(meta.sha256).toLowerCase()) throw new Error(Wordbook.t("Файл словаря повреждён (не совпала контрольная сумма), попробуйте ещё раз"));
       }
       let obj;
       try {
         obj = JSON.parse(new TextDecoder("utf-8").decode(bytes));
       } catch (e) {
-        throw new Error("Файл словаря не удалось прочитать");
+        throw new Error(Wordbook.t("Файл словаря не удалось прочитать"));
       }
       if (obj.format !== 1 || obj.id !== meta.id || !obj.entries || typeof obj.entries !== "object") {
-        throw new Error("Этот файл не похож на словарь Wordbook");
+        throw new Error(Wordbook.t("Этот файл не похож на словарь Wordbook"));
       }
       await IOUtils.makeDirectory(this._dir, { createAncestors: true, ignoreExisting: true });
       await IOUtils.write(PathUtils.join(this._dir, meta.id + ".json"), bytes);

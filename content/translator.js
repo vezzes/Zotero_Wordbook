@@ -48,7 +48,7 @@ Wordbook.Translator = {
 
   offline(text) {
     if (!this.offlineSupported) {
-      const e = new Error("Офлайн-словарь для этой пары не установлен");
+      const e = new Error(Wordbook.t("Офлайн-словарь для этой пары не установлен"));
       e.code = "NO_OFFLINE";
       throw e;
     }
@@ -68,13 +68,13 @@ Wordbook.Translator = {
     }
 
     if (!Wordbook.Dict.ready) {
-      const e = new Error("Словарь не загружен");
+      const e = new Error(Wordbook.t("Словарь не загружен"));
       e.code = "DICT_EMPTY";
       throw e;
     }
     const hit = Wordbook.Dict.lookup(text);
     if (!hit) {
-      const e = new Error("Слова нет в словаре");
+      const e = new Error(Wordbook.t("Слова нет в словаре"));
       e.code = "NOT_FOUND";
       e.hints = this.wordHints(text);
       throw e;
@@ -108,13 +108,13 @@ Wordbook.Translator = {
   // Offline translation from a generic pack (any pair except the full English -> Russian)
   _offlinePack(text) {
     if (!Wordbook.Packs.current()) {
-      const e = new Error("Словарь загружается");
+      const e = new Error(Wordbook.t("Словарь загружается"));
       e.code = "DICT_EMPTY";
       throw e;
     }
     const hit = Wordbook.PackDict.lookup(text);
     if (!hit || !hit.items.length) {
-      const e = new Error("Слова нет в словаре");
+      const e = new Error(Wordbook.t("Слова нет в словаре"));
       e.code = "NOT_FOUND";
       e.hints = [];
       throw e;
@@ -164,7 +164,7 @@ Wordbook.Translator = {
   },
 
   get providerLabel() {
-    return DEFAULTS[this.provider].label;
+    return Wordbook.t(DEFAULTS[this.provider].label);
   },
 
   _model() {
@@ -198,7 +198,7 @@ Wordbook.Translator = {
     } catch (e) {
       const m = t.match(/\{[\s\S]*\}/);
       if (m) return JSON.parse(m[0]);
-      throw new Error("Модель вернула ответ не в формате JSON");
+      throw new Error(Wordbook.t("Модель вернула ответ не в формате JSON"));
     }
   },
 
@@ -232,7 +232,7 @@ Wordbook.Translator = {
   // understand the meaning (pronouns, terms, word senses) and does not translate it.
   translatePassage(text, ctx = {}) {
     if (!this.onlineEnabled) {
-      const e = new Error("Перевод фрагментов работает только онлайн");
+      const e = new Error(Wordbook.t("Перевод фрагментов работает только онлайн"));
       e.code = "NO_KEY";
       return Promise.reject(e);
     }
@@ -290,7 +290,7 @@ Wordbook.Translator = {
       .replace(/^\s*```[a-z]*\n?|\n?```\s*$/gi, "")
       .replace(/^\s*<text>\s*|\s*<\/text>\s*$/gi, "")
       .trim();
-    if (!out) throw this._fail("EMPTY", "Модель не вернула перевод");
+    if (!out) throw this._fail("EMPTY", Wordbook.t("Модель не вернула перевод"));
     return { text: out, alternatives: [], provider: this.providerLabel, contextual: true };
   },
 
@@ -314,7 +314,7 @@ Wordbook.Translator = {
       out.push(tr.join(" "));
     }
     const result = out.join("\n\n").trim();
-    if (!result) throw this._fail("EMPTY", "Пустой ответ сервиса");
+    if (!result) throw this._fail("EMPTY", Wordbook.t("Пустой ответ сервиса"));
     return { text: result, alternatives: [], provider: DEFAULTS.free.label, contextual: false };
   },
 
@@ -331,17 +331,17 @@ Wordbook.Translator = {
         successCodes: false,
       });
     } catch (e) {
-      throw this._fail("NETWORK", "Нет связи с сервисом");
+      throw this._fail("NETWORK", Wordbook.t("Нет связи с сервисом"));
     }
-    if (resp.status === 429) throw this._fail("RATE", "Сервис временно ограничил запросы, попробуйте позже");
-    if (resp.status !== 200 || !Array.isArray(resp.response)) throw this._fail("HTTP", `Ошибка сервиса (${resp.status})`);
+    if (resp.status === 429) throw this._fail("RATE", Wordbook.t("Сервис временно ограничил запросы, попробуйте позже"));
+    if (resp.status !== 200 || !Array.isArray(resp.response)) throw this._fail("HTTP", Wordbook.t("Ошибка сервиса ({0})", [resp.status]));
     return (Array.isArray(resp.response[0]) ? resp.response[0] : []).map((seg) => (Array.isArray(seg) ? seg[0] || "" : "")).join("").trim();
   },
 
   // Translation taking context into account. Results are cached for the duration of the session.
   online(text, context = "") {
     if (!this.onlineEnabled) {
-      const e = new Error("Не указан ключ API");
+      const e = new Error(Wordbook.t("Не указан ключ API"));
       e.code = "NO_KEY";
       return Promise.reject(e);
     }
@@ -364,7 +364,7 @@ Wordbook.Translator = {
       const raw = this.provider === "gemini" ? await this._gemini(user, retried) : await this._openai(user);
       const res = this._normalize(this._parse(raw));
       res.contextual = true;
-      if (!res.text) throw this._fail("EMPTY", "Пустой ответ модели");
+      if (!res.text) throw this._fail("EMPTY", Wordbook.t("Пустой ответ модели"));
       return res;
     } catch (e) {
       if (strict || !FALLBACK_CODES.includes(e.code)) throw e;
@@ -415,10 +415,10 @@ Wordbook.Translator = {
     try {
       resp = await Zotero.HTTP.request("GET", "https://edge.microsoft.com/translate/auth", { responseType: "text", timeout: 8000, successCodes: false });
     } catch (e) {
-      throw this._fail("NETWORK", "Нет связи с сервисом");
+      throw this._fail("NETWORK", Wordbook.t("Нет связи с сервисом"));
     }
     const tok = String(resp.responseText || resp.response || "").trim();
-    if (resp.status !== 200 || tok.length < 20) throw this._fail("HTTP", `Ошибка сервиса (${resp.status})`);
+    if (resp.status !== 200 || tok.length < 20) throw this._fail("HTTP", Wordbook.t("Ошибка сервиса ({0})", [resp.status]));
     this._edgeToken = tok;
     this._edgeTokenAt = Date.now();
     return tok;
@@ -439,11 +439,11 @@ Wordbook.Translator = {
         successCodes: false,
       });
     } catch (e) {
-      throw this._fail("NETWORK", "Нет связи с сервисом");
+      throw this._fail("NETWORK", Wordbook.t("Нет связи с сервисом"));
     }
     if (resp.status === 401 && !retried) return this._edgeRaw(texts, true); // the token has expired
-    if (resp.status === 429) throw this._fail("RATE", "Сервис временно ограничил запросы, попробуйте позже");
-    if (resp.status !== 200 || !Array.isArray(resp.response)) throw this._fail("HTTP", `Ошибка сервиса (${resp.status})`);
+    if (resp.status === 429) throw this._fail("RATE", Wordbook.t("Сервис временно ограничил запросы, попробуйте позже"));
+    if (resp.status !== 200 || !Array.isArray(resp.response)) throw this._fail("HTTP", Wordbook.t("Ошибка сервиса ({0})", [resp.status]));
     return resp.response.map((r) => String(r?.translations?.[0]?.text || "").trim());
   },
 
@@ -472,7 +472,7 @@ Wordbook.Translator = {
       }
     }
     const [one] = await this._edgeRaw([String(text)]);
-    if (!one) throw this._fail("EMPTY", "Пустой ответ сервиса");
+    if (!one) throw this._fail("EMPTY", Wordbook.t("Пустой ответ сервиса"));
     const { dst } = Wordbook.langs();
     return result(dst === "ru" && !/\s/.test(one) && !/\s/.test(String(text).trim()) ? Wordbook.Lemma.ruDictForm(one) : one, false);
   },
@@ -494,7 +494,7 @@ Wordbook.Translator = {
       out.push((await this._edgeRaw(parts)).join(" "));
     }
     const result = out.join("\n\n").trim();
-    if (!result) throw this._fail("EMPTY", "Пустой ответ сервиса");
+    if (!result) throw this._fail("EMPTY", Wordbook.t("Пустой ответ сервиса"));
     return { text: result, alternatives: [], provider: "Microsoft Translator", contextual: false };
   },
 
@@ -553,7 +553,7 @@ Wordbook.Translator = {
         last = null;
       }
     }
-    if (!last) throw this._fail("NETWORK", "Нет связи с сервисом");
+    if (!last) throw this._fail("NETWORK", Wordbook.t("Нет связи с сервисом"));
     return last;
   },
 
@@ -561,7 +561,7 @@ Wordbook.Translator = {
     const { src, dst } = Wordbook.langs();
     const url = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=" + encodeURIComponent(Wordbook.LANGS[src].google) + "&tl=" + encodeURIComponent(Wordbook.LANGS[dst].google) + "&q=" + encodeURIComponent(text);
     const resp = await this._gget(url);
-    if (resp.status !== 200 || !Array.isArray(resp.response)) throw this._fail("HTTP", `Ошибка сервиса (${resp.status})`);
+    if (resp.status !== 200 || !Array.isArray(resp.response)) throw this._fail("HTTP", Wordbook.t("Ошибка сервиса ({0})", [resp.status]));
     return (Array.isArray(resp.response[0]) ? resp.response[0] : []).map((seg) => (Array.isArray(seg) ? seg[0] || "" : "")).join("").trim();
   },
 
@@ -571,13 +571,13 @@ Wordbook.Translator = {
       "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&dt=bd&sl=" +
       encodeURIComponent(Wordbook.LANGS[src].google) + "&tl=" + encodeURIComponent(Wordbook.LANGS[dst].google) + "&q=" + encodeURIComponent(text);
     const resp = await this._gget(url);
-    if (resp.status === 429) throw this._fail("RATE", "Сервис временно ограничил запросы, попробуйте позже");
+    if (resp.status === 429) throw this._fail("RATE", Wordbook.t("Сервис временно ограничил запросы, попробуйте позже"));
     if (resp.status !== 200 || !Array.isArray(resp.response)) {
-      throw this._fail("HTTP", `Ошибка сервиса (${resp.status})`);
+      throw this._fail("HTTP", Wordbook.t("Ошибка сервиса ({0})", [resp.status]));
     }
     const data = resp.response;
     const main = (Array.isArray(data[0]) ? data[0] : []).map((seg) => (Array.isArray(seg) ? seg[0] || "" : "")).join("").trim();
-    if (!main) throw this._fail("EMPTY", "Пустой ответ сервиса");
+    if (!main) throw this._fail("EMPTY", Wordbook.t("Пустой ответ сервиса"));
 
     const alternatives = [];
     const seen = new Set([main.toLowerCase()]);
@@ -613,15 +613,15 @@ Wordbook.Translator = {
   _httpError(status, body, hint) {
     const msg = body?.error?.message || body?.message || "";
     if (/location is not supported|not available in your (country|region)|region.*not supported/i.test(msg)) {
-      return this._fail("REGION", "Сервис недоступен из вашего региона (Google ограничивает Gemini API в ряде стран). Нужен VPN или другой сервис, например OpenRouter.");
+      return this._fail("REGION", Wordbook.t("Сервис недоступен из вашего региона (Google ограничивает Gemini API в ряде стран). Нужен VPN или другой сервис, например OpenRouter."));
     }
     if (status === 401 || status === 403 || /api key not valid|invalid api key|incorrect api key/i.test(msg)) {
-      return this._fail("BAD_KEY", "Неверный ключ API или нет доступа");
+      return this._fail("BAD_KEY", Wordbook.t("Неверный ключ API или нет доступа"));
     }
-    if (status === 429) return this._fail("RATE", "Превышен лимит запросов сервиса");
-    if (status === 402) return this._fail("PAYMENT", "На счёте сервиса нет средств");
-    if (status === 404) return this._fail("NO_MODEL", "Модель не найдена: " + (hint || ""));
-    return this._fail("HTTP", `Ошибка сервиса (${status})${msg ? ": " + msg.slice(0, 120) : ""}`);
+    if (status === 429) return this._fail("RATE", Wordbook.t("Превышен лимит запросов сервиса"));
+    if (status === 402) return this._fail("PAYMENT", Wordbook.t("На счёте сервиса нет средств"));
+    if (status === 404) return this._fail("NO_MODEL", Wordbook.t("Модель не найдена: ") + (hint || ""));
+    return this._fail("HTTP", Wordbook.t("Ошибка сервиса ({0}){1}", [status, msg ? ": " + msg.slice(0, 120) : ""]));
   },
 
   async _post(url, headers, body, timeout = 45000) {
@@ -636,7 +636,7 @@ Wordbook.Translator = {
       });
     } catch (e) {
       Wordbook.log("network: " + (e?.message || e));
-      throw this._fail("NETWORK", "Нет связи с сервисом (" + String(e?.message || e).slice(0, 80) + ")");
+      throw this._fail("NETWORK", Wordbook.t("Нет связи с сервисом (") + String(e?.message || e).slice(0, 80) + ")");
     }
     return resp;
   },
@@ -676,7 +676,7 @@ Wordbook.Translator = {
     if (resp.status !== 200) throw this._httpError(resp.status, resp.response, model);
     const parts = resp.response?.candidates?.[0]?.content?.parts || [];
     const out = parts.filter((p) => !p.thought).map((p) => p.text || "").join("");
-    if (!out) throw this._fail("EMPTY", "Модель не вернула ответ (возможно, сработал фильтр)");
+    if (!out) throw this._fail("EMPTY", Wordbook.t("Модель не вернула ответ (возможно, сработал фильтр)"));
     return out;
   },
 
@@ -722,7 +722,7 @@ Wordbook.Translator = {
     }
     if (resp.status !== 200) throw this._httpError(resp.status, resp.response, body.model);
     const out = resp.response?.choices?.[0]?.message?.content;
-    if (!out) throw this._fail("EMPTY", "Модель не вернула ответ");
+    if (!out) throw this._fail("EMPTY", Wordbook.t("Модель не вернула ответ"));
     return out;
   },
 
@@ -731,7 +731,7 @@ Wordbook.Translator = {
     try {
       const [word, sentence] = Wordbook.LANGS[Wordbook.langs().src].sample;
       const r = await this._request(word, sentence, false, true);
-      return { ok: true, message: `Работает: «${r.text}» (${this.providerLabel}${this.provider === "free" ? "" : ", " + this._model()})` };
+      return { ok: true, message: Wordbook.t("Работает: «{0}» ({1}{2})", [r.text, this.providerLabel, this.provider === "free" ? "" : ", " + this._model()]) };
     } catch (e) {
       return { ok: false, message: e.message };
     }

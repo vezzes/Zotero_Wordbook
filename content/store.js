@@ -135,7 +135,7 @@ Wordbook.Store = {
   // ---------- writing ----------
   add({ text, translation, definition = "", context = "", idiom = null, source = {}, lang, dst }) {
     const word = Wordbook.normalize(text);
-    if (!word) throw new Error("Пустое слово");
+    if (!word) throw new Error(Wordbook.t("Пустое слово"));
     const pair = Wordbook.langs();
     lang = lang || pair.src;
     dst = dst || pair.dst;

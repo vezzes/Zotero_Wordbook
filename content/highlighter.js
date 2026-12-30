@@ -342,12 +342,12 @@ Wordbook.Highlighter = {
     tr.className = "wbTipTr";
     const base = entry.word || entry.key;
     const isForm = Wordbook.normalize(hit.text) !== base;
-    const trans = entry.translation || "перевод не указан";
+    const trans = entry.translation || Wordbook.t("перевод не указан");
     // Another form: explicitly show the saved word and its translation («quivering — дрожащий») rather than the translation of this form
     tr.textContent = isForm ? `${base} — ${trans}` : trans;
     const src = doc.createElement("div");
     src.className = "wbTipSrc";
-    src.textContent = entry.idiom ? `🔖 ${entry.idiom.type} · ${base}` : base;
+    src.textContent = entry.idiom ? `🔖 ${Wordbook.t(entry.idiom.type)} · ${base}` : base;
     tip.append(tr);
     if (!isForm) tip.append(src); // for another form the word is already on the first line («quivering — дрожащий»)
 
@@ -355,7 +355,7 @@ Wordbook.Highlighter = {
       tip.style.pointerEvents = "auto";
       const del = doc.createElement("button");
       del.className = "wbTipDel";
-      del.textContent = "Удалить из словаря";
+      del.textContent = Wordbook.t("Удалить из словаря");
       del.addEventListener("click", (ev) => {
         ev.stopPropagation();
         this._hideTip(state);

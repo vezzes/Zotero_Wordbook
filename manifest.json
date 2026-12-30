@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Zotero Wordbook",
-  "version": "1.1.1",
-  "description": "Личный словарь для PDF в Zotero: выделил слово — получил перевод, добавил в словарь. Слова подсвечиваются во всех книгах, перевод по наведению. Английский и русский, офлайн-словарь EN→RU, экспорт в Anki без дублей.",
+  "version": "1.2.0",
+  "description": "A personal vocabulary builder for PDFs in Zotero: select a word, get its translation, add it to your dictionary. Saved words are highlighted in all your books, with the translation on hover. Seven languages (English, Chinese, German, French, Spanish, Portuguese, Russian), downloadable offline dictionaries, Anki export without duplicates.",
   "author": "vezzes",
   "applications": {
     "zotero": {

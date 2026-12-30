@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+- The interface is English by default. Settings → Wordbook → «Interface language» switches it to Chinese, German, French, Spanish, Portuguese or Russian (the menu in the Tools menu updates at once; the reader toolbar after reopening a tab).
+- On a fresh install the translation pair follows the Zotero language (English book → your language); installations that already have words keep their settings and stay in Russian.
+- The plugin description is now in English.
+
 ## 1.1.1
 - Anki export: words that already exist in Anki are now replaced automatically (translation, context, source are refreshed; the Audio field is kept). A single duplicate no longer blocks the export.
 

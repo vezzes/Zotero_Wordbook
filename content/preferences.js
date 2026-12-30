@@ -9,7 +9,7 @@
     if (!btn || btn.dataset.wired) return;
     btn.dataset.wired = "1";
     btn.addEventListener("command", async () => {
-      out.setAttribute("value", "Проверяю…");
+      out.setAttribute("value", W().t("Проверяю…"));
       try {
         const r = await W().Translator.test();
         out.setAttribute("value", (r.ok ? "✓ " : "✗ ") + r.message);
@@ -23,8 +23,8 @@
   const progress = new Map(); // pack id -> text on the button while it is being downloaded
   let errors = new Map(); // pack id -> error text
 
-  const mb = (n) => (n / 1048576).toFixed(n < 1048576 * 10 ? 1 : 0).replace(".", ",") + " МБ";
-  const words = (n) => (n >= 1000 ? Math.round(n / 1000) + " тыс. слов" : n + " слов");
+  const mb = (n) => (n / 1048576).toFixed(n < 1048576 * 10 ? 1 : 0).replace(".", ",") + W().t(" МБ");
+  const words = (n) => (n >= 1000 ? Math.round(n / 1000) + W().t(" тыс. слов") : n + W().t(" слов"));
 
   function el(tag, attrs = {}, style = "") {
     const e = document.createXULElement(tag);
@@ -69,15 +69,15 @@
     list.textContent = "";
     const rows = packRows();
     if (!rows.length) {
-      list.append(el("label", { value: "Список пока пуст. Нажмите «Обновить список» (нужен интернет)." }, "margin:6px 0;"));
+      list.append(el("label", { value: W().t("Список пока пуст. Нажмите «Обновить список» (нужен интернет).") }, "margin:6px 0;"));
       return;
     }
     for (const { meta, have } of rows) {
       const x = meta || have;
       const isCur = x.src === cur.src && x.dst === cur.dst;
       const row = el("hbox", { align: "center" }, "margin:3px 0;padding:3px 6px;border-radius:5px;" + (isCur ? "background:rgba(120,120,120,.15);" : ""));
-      const name = `${L[x.src]?.name || x.src} → ${L[x.dst]?.name || x.dst}`;
-      const title = el("label", { value: name + (isCur ? "  (текущая пара)" : ""), flex: "1" }, isCur ? "font-weight:bold;" : "");
+      const name = `${L[x.src] ? W().t(L[x.src].name) : x.src} → ${L[x.dst] ? W().t(L[x.dst].name) : x.dst}`;
+      const title = el("label", { value: name + (isCur ? W().t("  (текущая пара)") : ""), flex: "1" }, isCur ? "font-weight:bold;" : "");
       const size = el("label", { value: meta ? `${mb(meta.size)} · ${words(meta.entries)}` : `${mb(have.size)} · ${words(have.entries)}` }, "opacity:.75;min-width:150px;text-align:right;");
       row.append(title, size);
 
@@ -87,18 +87,18 @@
         const b = el("button", { label: progress.get(x.id), disabled: "true" }, "min-width:130px;");
         row.append(b);
       } else if (state === "new") {
-        const b = el("button", { label: "Скачать" }, "min-width:130px;");
+        const b = el("button", { label: W().t("Скачать") }, "min-width:130px;");
         b.addEventListener("command", () => install(meta));
         row.append(b);
       } else {
         if (state === "update") {
-          const b = el("button", { label: "Обновить" }, "min-width:90px;");
+          const b = el("button", { label: W().t("Обновить") }, "min-width:90px;");
           b.addEventListener("command", () => install(meta));
           row.append(b);
         } else {
-          row.append(el("label", { value: "✓ установлен" }, "color:#2e7d32;min-width:90px;text-align:right;"));
+          row.append(el("label", { value: W().t("✓ установлен") }, "color:#2e7d32;min-width:90px;text-align:right;"));
         }
-        const d = el("button", { label: "Удалить" });
+        const d = el("button", { label: W().t("Удалить") });
         d.addEventListener("command", () => remove(x, name));
         row.append(d);
       }
@@ -106,7 +106,7 @@
       const err = errors.get(x.id);
       if (err) list.append(el("label", { value: "⚠ " + err }, "color:#c0561b;margin:0 6px 4px;"));
       if (meta && !busy) {
-        const info = [meta.note, `источник: ${meta.source || "—"}`, `лицензия: ${meta.license || "—"}`].filter(Boolean).join(" · ");
+        const info = [meta.note, W().t("источник: {0}", [meta.source || "—"]), W().t("лицензия: {0}", [meta.license || "—"])].filter(Boolean).join(" · ");
         const d = el("description", {}, "font-size:11px;opacity:.65;margin:0 6px 4px;max-width:640px;");
         d.textContent = info;
         list.append(d);
@@ -115,7 +115,7 @@
   }
 
   async function refresh() {
-    setStatus("Загружаю список…");
+    setStatus(W().t("Загружаю список…"));
     try {
       await W().Packs.fetchCatalog();
       setStatus("");
@@ -127,12 +127,12 @@
 
   async function install(meta) {
     errors.delete(meta.id);
-    progress.set(meta.id, "Скачиваю…");
+    progress.set(meta.id, W().t("Скачиваю…"));
     render();
     try {
       await W().Packs.install(meta, (got, total) => {
         const pct = total ? Math.min(99, Math.round((got / total) * 100)) : null;
-        progress.set(meta.id, pct === null ? "Скачиваю…" : `Скачиваю ${pct}%`);
+        progress.set(meta.id, pct === null ? W().t("Скачиваю…") : W().t("Скачиваю {0}%", [pct]));
         render();
       });
     } catch (e) {
@@ -143,7 +143,7 @@
   }
 
   async function remove(x, name) {
-    if (!Services.prompt.confirm(window, "Wordbook", `Удалить офлайн-словарь «${name}»? Его можно скачать снова.`)) return;
+    if (!Services.prompt.confirm(window, "Wordbook", W().t("Удалить офлайн-словарь «{0}»? Его можно скачать снова.", [name]))) return;
     try {
       await W().Packs.remove(x.id);
     } catch (e) {
@@ -165,9 +165,31 @@
     if (!W().Packs.catalog) refresh();
   }
 
+  // static texts in the chosen interface language (re-translated when the language is changed)
+  function translate() {
+    try {
+      W()?.translateDOM(document);
+    } catch (e) {
+      // not critical: the texts stay as they are
+    }
+  }
+  let langWired = false;
+  function wireLang() {
+    if (langWired || !W()) return;
+    langWired = true;
+    const on = () => {
+      translate();
+      render();
+    };
+    W().on("ui-lang-changed", on);
+    window.addEventListener("unload", () => W()?.off?.("ui-lang-changed", on));
+  }
+
   function wire() {
     wireTest();
     wirePacks();
+    wireLang();
+    translate();
   }
   // the pane may be rendered later than the script
   wire();

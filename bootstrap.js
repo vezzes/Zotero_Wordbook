@@ -25,6 +25,8 @@ async function startup({ id, version, rootURI }) {
   // Order matters: the core first (it creates the global Wordbook object), then the modules
   for (const file of [
     "wordbook.js",
+    "i18n-data.js",
+    "i18n.js",
     "lib/snowball.js",
     "morph.js",
     "store.js",

@@ -22,7 +22,7 @@ Wordbook.Anki = {
         timeout: 15000,
       });
     } catch (e) {
-      throw new Error("Нет связи с Anki. Запустите Anki и установите аддон AnkiConnect (код 2055492159).");
+      throw new Error(Wordbook.t("Нет связи с Anki. Запустите Anki и установите аддон AnkiConnect (код 2055492159)."));
     }
     const { result, error } = resp.response || {};
     if (error) throw new Error("AnkiConnect: " + error);
@@ -357,7 +357,7 @@ Wordbook.Anki = {
 
     const { FilePicker } = ChromeUtils.importESModule("chrome://zotero/content/modules/filePicker.mjs");
     const fp = new FilePicker();
-    fp.init(window, "Сохранить TSV для Anki", fp.modeSave);
+    fp.init(window, Wordbook.t("Сохранить TSV для Anki"), fp.modeSave);
     fp.appendFilters(fp.filterAll);
     fp.defaultString = "wordbook.tsv";
     const rv = await fp.show();

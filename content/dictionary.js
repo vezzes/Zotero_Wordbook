@@ -3,6 +3,8 @@
   const { Wordbook, Zotero } = window.arguments[0];
   const $ = (id) => document.getElementById(id);
   let focusKey = window.arguments[0].focusKey || null;
+  Wordbook.translateDOM(document); // static texts of the window in the chosen interface language
+  document.title = Wordbook.t("Wordbook — словарь");
 
   function matches(w, q) {
     if (!q) return true;
@@ -18,10 +20,10 @@
     try {
       const s = w.source || {};
       const item = Zotero.Items.getByLibraryAndKey(s.libraryID, s.attachmentKey || s.itemKey);
-      if (!item) return setStatus("Книга не найдена в библиотеке");
+      if (!item) return setStatus(Wordbook.t("Книга не найдена в библиотеке"));
       Zotero.Reader.open(item.id, Number.isInteger(s.pageIndex) ? { pageIndex: s.pageIndex } : undefined);
     } catch (e) {
-      setStatus("Не удалось открыть книгу");
+      setStatus(Wordbook.t("Не удалось открыть книгу"));
     }
   }
 
@@ -53,17 +55,17 @@
       if (w.idiom) {
         const tag = document.createElement("div");
         tag.className = "ctx";
-        tag.textContent = "🔖 " + w.idiom.type;
+        tag.textContent = "🔖 " + Wordbook.t(w.idiom.type);
         tdWord.append(tag);
       }
 
       const tdTr = document.createElement("td");
       const input = document.createElement("input");
       input.value = w.translation || "";
-      input.placeholder = "введите перевод";
+      input.placeholder = Wordbook.t("введите перевод");
       input.addEventListener("change", () => {
         Wordbook.Store.update(w.key, { translation: input.value.trim() });
-        setStatus("Сохранено");
+        setStatus(Wordbook.t("Сохранено"));
       });
       tdTr.append(input);
       if (w.context) {
@@ -77,8 +79,8 @@
       tdSrc.className = "src";
       if (w.source?.title) {
         const a = document.createElement("a");
-        a.textContent = w.source.title + (w.source.page ? ", с. " + w.source.page : "");
-        a.title = "Открыть книгу на этой странице";
+        a.textContent = w.source.title + (w.source.page ? Wordbook.t(", с. ") + w.source.page : "");
+        a.title = Wordbook.t("Открыть книгу на этой странице");
         a.addEventListener("click", () => openInBook(w));
         tdSrc.append(a);
       }
@@ -86,16 +88,16 @@
       const tdAnki = document.createElement("td");
       const badge = document.createElement("span");
       badge.className = "badge" + (w.anki ? " done" : "");
-      badge.textContent = w.anki ? (w.anki.duplicate ? "уже было" : "в Anki") : "новое";
+      badge.textContent = w.anki ? (w.anki.duplicate ? Wordbook.t("уже было") : Wordbook.t("в Anki")) : Wordbook.t("новое");
       tdAnki.append(badge);
 
       const tdDel = document.createElement("td");
       const del = document.createElement("button");
       del.className = "del";
       del.textContent = "✕";
-      del.title = "Удалить из словаря";
+      del.title = Wordbook.t("Удалить из словаря");
       del.addEventListener("click", () => {
-        if (window.confirm(`Удалить «${w.text}» из словаря?`)) Wordbook.Store.remove(w.key);
+        if (window.confirm(Wordbook.t("Удалить «{0}» из словаря?", [w.text]))) Wordbook.Store.remove(w.key);
       });
       tdDel.append(del);
 
@@ -106,7 +108,7 @@
 
     $("empty").hidden = all.length > 0;
     const pending = all.filter((w) => !w.anki).length;
-    $("count").textContent = `Слов: ${all.length}` + (q ? ` (найдено ${list.length})` : "") + ` · ещё не в Anki: ${pending}`;
+    $("count").textContent = Wordbook.t("Слов: {0}", [all.length]) + (q ? Wordbook.t(" (найдено {0})", [list.length]) : "") + Wordbook.t(" · ещё не в Anki: {0}", [pending]);
     $("exportAnki").disabled = pending === 0;
     $("exportTsv").disabled = pending === 0;
 
@@ -124,14 +126,14 @@
 
   $("exportAnki").addEventListener("click", async () => {
     $("exportAnki").disabled = true;
-    setStatus("Отправляю в Anki…");
+    setStatus(Wordbook.t("Отправляю в Anki…"));
     try {
       const r = await Wordbook.Anki.exportPending();
       setStatus(
-        `Добавлено: ${r.added}, уже были в Anki: ${r.duplicates}` +
-          (r.updated ? `, дополнен контекст: ${r.updated}` : "") +
-          (r.noContext ? `, без контекста: ${r.noContext}` : "") +
-          (r.failed ? `, ошибок: ${r.failed}` : "")
+        Wordbook.t("Добавлено: {0}, уже были в Anki: {1}", [r.added, r.duplicates]) +
+          (r.updated ? Wordbook.t(", дополнен контекст: {0}", [r.updated]) : "") +
+          (r.noContext ? Wordbook.t(", без контекста: {0}", [r.noContext]) : "") +
+          (r.failed ? Wordbook.t(", ошибок: {0}", [r.failed]) : "")
       );
     } catch (e) {
       setStatus(e.message);
@@ -143,7 +145,7 @@
   $("exportTsv").addEventListener("click", async () => {
     try {
       const r = await Wordbook.Anki.exportTsv(window);
-      if (r) setStatus(`Сохранено слов: ${r.count}`);
+      if (r) setStatus(Wordbook.t("Сохранено слов: {0}", [r.count]));
     } catch (e) {
       setStatus(e.message);
     }

@@ -12,18 +12,45 @@ Wordbook = {
   async init({ id, version, rootURI }) {
     Object.assign(this, { id, version, rootURI });
     await this.Store.init(); // 1. data
+    this._firstRun();
     await this.Dict.init(); //   the dictionary loaded by the user (StarDict)
     await this.Packs.init(); //  offline dictionary packs downloaded by the user
     Zotero.Wordbook = this; //   access from the settings pane
+    // The interface language: relabel the menu and tell the open windows
+    this._langObservers = [
+      Zotero.Prefs.registerObserver("wordbook.uiLang", () => {
+        this.UI.relabel();
+        this.emit("ui-lang-changed");
+      }),
+    ];
     // The languages can also be changed in the settings pane (not only with setLang): reload the pack and redraw
-    this._langObservers = ["wordbook.sourceLang", "wordbook.targetLang"].map((k) =>
+    this._langObservers.push(...["wordbook.sourceLang", "wordbook.targetLang"].map((k) =>
       Zotero.Prefs.registerObserver(k, () => {
         this.Packs.prepare();
         this.emit("words-changed");
       })
-    );
+    ));
     this.Highlighter.init(); // 2. highlighting (builds a regex from the dictionary)
     this.Reader.init(); //      3. subscription to the Zotero reader
+  },
+
+  // First start after a fresh install: the interface is English; the translation pair follows the Zotero
+  // language (book language: English, or German when Zotero itself is in English). An existing installation
+  // (it already has words) keeps its settings, and its interface stays Russian.
+  _firstRun() {
+    try {
+      const has = (k) => Services.prefs.prefHasUserValue("extensions.zotero.wordbook." + k);
+      const fresh = this.Store.all().length === 0;
+      if (!has("uiLang") && !fresh) this.setPref("uiLang", "ru");
+      if (!fresh || has("sourceLang") || has("targetLang") || has("firstRunDone")) return;
+      const loc = String(Zotero.locale || "en").toLowerCase().slice(0, 2);
+      const dst = this.LANGS[loc] ? loc : "en";
+      this.setPref("targetLang", dst);
+      this.setPref("sourceLang", dst === "en" ? "de" : "en");
+      this.setPref("firstRunDone", true);
+    } catch (e) {
+      this.log("firstRun: " + e);
+    }
   },
 
   shutdown() {
